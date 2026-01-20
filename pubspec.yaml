@@ -1,0 +1,35 @@
+name: test_app
+description: "A new Flutter project for Echo's asset management."
+publish_to: 'none'
+
+version: 1.0.0+1
+
+environment:
+  sdk: ^3.10.7
+
+dependencies:
+  flutter:
+    sdk: flutter
+
+  # 核心套件：請確保這些行首只有兩個空格的縮排
+  supabase_flutter: ^2.0.0      # 處理雲端資料庫連線
+  fl_chart: ^0.66.0              # 處理資產折線圖繪製
+  intl: ^0.20.2                  # 處理日期與金額格式化
+  cupertino_icons: ^1.0.6        # 蘋果風格的圖示
+  http: ^1.2.0
+  shared_preferences: ^2.2.0
+  google_fonts: ^6.1.0
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^3.0.0
+
+flutter:
+  uses-material-design: true    # 確保可以使用 Material 圖示與樣式
+
+  # 如果妳未來有下載特定字體，會在這裡設定
+  # fonts:
+  #   - family: SourceSans
+  #     fonts:
+  #       - asset: fonts/SourceSansPro-Regular.ttf
