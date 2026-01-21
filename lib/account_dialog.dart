@@ -14,6 +14,7 @@ class AccountDialog extends StatefulWidget {
 class _AccountDialogState extends State<AccountDialog> {
   final _formKey = GlobalKey<FormState>();
   final _nameCtrl = TextEditingController();
+  final _noteCtrl = TextEditingController(); // ✨ 備註控制器
   String _selectedType = 'asset';
   String _selectedCurrency = 'TWD';
   bool _isActive = true; 
@@ -24,8 +25,8 @@ class _AccountDialogState extends State<AccountDialog> {
     super.initState();
     if (widget.account != null) {
       _nameCtrl.text = widget.account!.name;
-      String dbType = widget.account!.type;
-      if (dbType == 'loan') _selectedType = 'loan'; else _selectedType = 'asset';
+      _noteCtrl.text = widget.account!.note ?? ''; // ✨ 載入備註
+      _selectedType = widget.account!.type;
       _selectedCurrency = widget.account!.currency;
       _isActive = true; 
     }
@@ -36,7 +37,13 @@ class _AccountDialogState extends State<AccountDialog> {
     setState(() => _isLoading = true);
     final supabase = Supabase.instance.client;
     try {
-      final data = {'name': _nameCtrl.text.trim(), 'type': _selectedType, 'currency': _selectedCurrency, 'is_active': _isActive};
+      final data = {
+        'name': _nameCtrl.text.trim(), 
+        'type': _selectedType, 
+        'currency': _selectedCurrency, 
+        'is_active': _isActive,
+        'note': _noteCtrl.text.trim(), // ✨ 儲存備註
+      };
       if (widget.account == null) { await supabase.from('accounts').insert(data); } 
       else { await supabase.from('accounts').update(data).eq('id', widget.account!.id); }
       widget.onSaved();
@@ -62,11 +69,43 @@ class _AccountDialogState extends State<AccountDialog> {
       child: NeoCard(color: AppColors.bgCream, child: SingleChildScrollView(child: Form(key: _formKey, child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [Text(isEditing ? 'Edit Account' : 'New Account', style: AppStyles.header.copyWith(fontSize: 20)), IconButton(icon: const Icon(Icons.close, color: AppColors.textBlack), onPressed: () => Navigator.pop(context))]),
         const SizedBox(height: 24),
-        TextFormField(controller: _nameCtrl, style: AppStyles.label, decoration: _neoDecoration('Name', 'e.g. Bank'), validator: (v) => v!.isEmpty ? 'Required' : null),
+        
+        // 名稱
+        TextFormField(controller: _nameCtrl, style: AppStyles.label, decoration: _neoDecoration('Name', 'e.g. 台積電'), validator: (v) => v!.isEmpty ? 'Required' : null),
         const SizedBox(height: 16),
-        DropdownButtonFormField<String>(value: _selectedType, decoration: _neoDecoration('Type', ''), dropdownColor: AppColors.white, items: const [DropdownMenuItem(value: 'asset', child: Text('💰 Asset')), DropdownMenuItem(value: 'loan', child: Text('💸 Liability'))], onChanged: (val) => setState(() => _selectedType = val!)),
+        
+        // ✨ 類型 (新增 Stock)
+        DropdownButtonFormField<String>(
+          value: _selectedType, 
+          decoration: _neoDecoration('Type', ''), 
+          dropdownColor: AppColors.white, 
+          items: const [
+            DropdownMenuItem(value: 'asset', child: Text('💰 Asset (現金/存款)')), 
+            DropdownMenuItem(value: 'stock', child: Text('📈 Stock (股票/投資)')), // ✨ 新增選項
+            DropdownMenuItem(value: 'loan', child: Text('💸 Liability (負債/貸款)')),
+          ], 
+          onChanged: (val) => setState(() => _selectedType = val!)
+        ),
         const SizedBox(height: 16),
-        DropdownButtonFormField<String>(value: _selectedCurrency, decoration: _neoDecoration('Currency', ''), dropdownColor: AppColors.white, items: const [DropdownMenuItem(value: 'TWD', child: Text('🇹🇼 TWD')), DropdownMenuItem(value: 'USD', child: Text('🇺🇸 USD')), DropdownMenuItem(value: 'JPY', child: Text('🇯🇵 JPY'))], onChanged: (val) => setState(() => _selectedCurrency = val!)),
+        
+        // 幣別 (功能 4 & 5: 股票可選幣別)
+        DropdownButtonFormField<String>(
+          value: _selectedCurrency, 
+          decoration: _neoDecoration('Currency', ''), 
+          dropdownColor: AppColors.white, 
+          items: const [
+            DropdownMenuItem(value: 'TWD', child: Text('🇹🇼 TWD')), 
+            DropdownMenuItem(value: 'USD', child: Text('🇺🇸 USD')), 
+            DropdownMenuItem(value: 'JPY', child: Text('🇯🇵 JPY')),
+            DropdownMenuItem(value: 'CNY', child: Text('🇨🇳 CNY')),
+          ], 
+          onChanged: (val) => setState(() => _selectedCurrency = val!)
+        ),
+        const SizedBox(height: 16),
+
+        // ✨ 備註 (功能 4)
+        TextFormField(controller: _noteCtrl, style: AppStyles.label, decoration: _neoDecoration('Note (Optional)', 'e.g. 存股用')),
+
         if (isEditing) ...[const SizedBox(height: 24), GestureDetector(onTap: _isLoading ? null : _deleteAccount, child: Container(width: double.infinity, padding: const EdgeInsets.all(12), decoration: BoxDecoration(border: AppStyles.border, borderRadius: BorderRadius.circular(16), color: AppColors.coral), child: const Center(child: Icon(Icons.delete_outline, color: AppColors.textBlack))))],
         const SizedBox(height: 20),
         NeoCard(color: AppColors.textBlack, borderRadius: 50, padding: const EdgeInsets.symmetric(vertical: 16), onTap: _isLoading ? null : _submit, child: Center(child: _isLoading ? const SizedBox(height: 20, width: 20, child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2)) : Text('SAVE', style: AppStyles.header.copyWith(color: AppColors.white, fontSize: 18)))),

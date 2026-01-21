@@ -46,11 +46,19 @@ class _AccountsPageState extends State<AccountsPage> {
       backgroundColor: AppColors.bgCream,
       appBar: AppBar(title: Text('Manage Accounts', style: AppStyles.header.copyWith(fontSize: 22)), centerTitle: true, backgroundColor: Colors.transparent, elevation: 0, leading: const SizedBox(), automaticallyImplyLeading: false),
       body: isLoading ? const Center(child: CircularProgressIndicator(color: AppColors.textBlack)) : ListView.builder(
-        padding: const EdgeInsets.all(20), itemCount: myAccounts.length + 1,
+        // ✨ 修改：Padding 設為標準 20，靠 item 來撐開
+        padding: const EdgeInsets.all(20), 
+        itemCount: myAccounts.length + 2, // 增加一個作為墊片
         itemBuilder: (context, index) {
+          // 1. 最後一個：隱形墊片 (SizedBox)
+          if (index == myAccounts.length + 1) {
+            return const SizedBox(height: 120);
+          }
+          // 2. 倒數第二個：新增按鈕
           if (index == myAccounts.length) {
             return Padding(padding: const EdgeInsets.symmetric(vertical: 20), child: NeoCard(color: AppColors.yellow, onTap: () => _showAccountDialog(), child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [const Icon(Icons.add, color: AppColors.textBlack), const SizedBox(width: 8), Text('Add New Account', style: AppStyles.label.copyWith(fontSize: 16))])));
           }
+          // 3. 正常帳戶卡片
           final account = myAccounts[index];
           Color cardColor = account.type == 'loan' ? AppColors.coral : AppColors.white;
           if (account.currency == 'USD') cardColor = AppColors.green;
